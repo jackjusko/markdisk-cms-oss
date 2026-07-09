@@ -1,0 +1,18 @@
+{
+  "editors": [
+    {
+      "name": "Alex Morgan",
+      "slug": "alex-morgan",
+      "title": "Editor",
+      "bio": "Alex writes guides and announcements for the Markdisk demo site.",
+      "sameAs": []
+    },
+    {
+      "name": "Jordan Lee",
+      "slug": "jordan-lee",
+      "title": "Contributor",
+      "bio": "Jordan covers tutorials and reference material.",
+      "sameAs": []
+    }
+  ]
+}

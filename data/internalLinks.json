@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "contentFingerprint": "4:1783622933487.0195"
+  },
+  "v10:news/announcements/welcome-to-markdisk": {
+    "links": [
+      {
+        "term": "search",
+        "targetSlug": "search-and-tags-demo",
+        "targetSection": "news/updates",
+        "targetTitle": "Search and Tags Demo",
+        "confidence": 0.5,
+        "url": "/news/updates/search-and-tags-demo",
+        "position": 431,
+        "paragraphIndex": 0,
+        "source": "tags"
+      }
+    ],
+    "lastUpdated": "2026-07-09T18:50:41.029Z"
+  },
+  "v10:reports/analysis/lead-magnet-gated-report": {
+    "links": [],
+    "lastUpdated": "2026-07-09T18:51:25.226Z"
+  }
+}

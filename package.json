@@ -1,0 +1,26 @@
+{
+  "name": "markdisk-cms",
+  "version": "1.0.0",
+  "description": "File-based markdown publishing CMS with hierarchical sections, search, and optional email-gated reports.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "audit:links": "node scripts/audit-internal-links.mjs"
+  },
+  "keywords": [
+    "cms",
+    "blog",
+    "markdown",
+    "file-based"
+  ],
+  "license": "GPL-3.0",
+  "type": "commonjs",
+  "dependencies": {
+    "@aws-sdk/client-ses": "^3.1049.0",
+    "express": "^5.2.1",
+    "js-yaml": "^4.1.0",
+    "marked": "^17.0.3",
+    "sqlite3": "^5.1.7"
+  }
+}
