@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Add one in-body pillar internal link to non-presswire posts that lack any.
- * Does NOT modify industry-presswire files.
+ * Add one in-body pillar internal link to posts that lack any.
+ * For markdisk-cms demo sections: news/, guides/, reports/.
  */
 import fs from 'fs';
 import path from 'path';
@@ -9,68 +9,47 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BLOG = path.join(ROOT, 'content', 'blog');
-const PRESS_DIR = 'industry-presswire';
 const DRY = process.argv.includes('--dry-run');
 
 const HUBS = {
-  beer: {
+  news: {
     default: {
-      url: '/beer/editorials/great-reset-beer-industry-2026',
-      title: 'The Great Beer Reset',
+      url: '/news/announcements/welcome-to-markdisk',
+      title: 'Welcome to Markdisk'
     },
-    'brewery-deep-dive': {
-      url: '/beer/editorials/crisp-comeback-lager-renaissance-2026',
-      title: 'The Crisp Comeback',
+    announcements: {
+      url: '/news/announcements/welcome-to-markdisk',
+      title: 'Welcome to Markdisk'
     },
-    lists: {
-      url: '/beer/editorials/great-reset-beer-industry-2026',
-      title: 'The Great Beer Reset',
-    },
-    reports: {
-      url: '/beer/reports/north-america-na-alt-beverage-opportunities-2026',
-      title: 'North American NA and alt-beverage opportunities in 2026',
-    },
+    updates: {
+      url: '/news/updates/search-and-tags-demo',
+      title: 'Search and Tags Demo'
+    }
   },
-  wine: {
+  guides: {
     default: {
-      url: '/wine/editorials/sommeliers-secret-navigating-unknown-wine-list',
-      title: 'The Sommelier’s Secret',
+      url: '/guides/tutorials/writing-with-frontmatter',
+      title: 'Writing with Frontmatter'
     },
-    lists: {
-      url: '/wine/lists/best-cheap-wines-taste-expensive-guide',
-      title: 'cheap wines that taste expensive',
+    tutorials: {
+      url: '/guides/tutorials/writing-with-frontmatter',
+      title: 'Writing with Frontmatter'
     },
-    reports: {
-      url: '/wine/editorials/fifty-dollar-sancerre-dead-2026-trade-wars-wine-list',
-      title: 'The $50 Sancerre is Dead',
-    },
+    reference: {
+      url: '/guides/tutorials/writing-with-frontmatter',
+      title: 'Writing with Frontmatter'
+    }
   },
-  spirits: {
+  reports: {
     default: {
-      url: '/spirits/editorials/craft-spirits-low-barrier-growth-levers',
-      title: 'low-barrier growth levers for craft distilleries',
+      url: '/reports/analysis/lead-magnet-gated-report',
+      title: 'Lead Magnet Gated Report'
     },
-    lists: {
-      url: '/spirits/lists/old-forester-bourbon-business-model-explained-guide',
-      title: 'Old Forester’s bourbon business model',
-    },
-    reports: {
-      url: '/spirits/reports/perro-verde-mezcal-premium-strategy-report',
-      title: 'Perro Verde mezcal premium strategy',
-    },
-  },
-  'guest-content': {
-    default: {
-      url: '/guest-content/articles/the-rise-of-low-abv-and-non-alcoholic-drinks',
-      title: 'the rise of low-ABV and non-alcoholic drinks',
-    },
-  },
-  newsletter: {
-    default: {
-      url: '/wine/editorials/sommeliers-secret-navigating-unknown-wine-list',
-      title: 'The Sommelier’s Secret',
-    },
-  },
+    analysis: {
+      url: '/reports/analysis/lead-magnet-gated-report',
+      title: 'Lead Magnet Gated Report'
+    }
+  }
 };
 
 function walk(dir, files = []) {
@@ -122,42 +101,25 @@ function bodyParts(raw) {
 }
 
 function hasPillarLink(body) {
-  const patterns = [
-    /\]\(\/(?:beer|wine|spirits|guest-content|company)\/[^)]+\)/g,
-    /https:\/\/bevwire\.com\/(?:beer|wine|spirits|guest-content|company)\/[^)\s"]+/g,
-  ];
-  for (const re of patterns) {
-    for (const match of body.matchAll(re)) {
-      const url = match[0].startsWith('](') ? match[0].slice(2, -1) : match[0];
-      if (!/industry-press/i.test(url)) return true;
-    }
-  }
-  return false;
+  return /\]\(\/(?:news|guides|reports)\/[^)]+\)/.test(body);
 }
 
-function verticalOf(rel) {
-  const p = rel.split('/');
-  if (p[0] === 'guest-content' || p[0] === 'newsletter') return p[0];
-  if (['beer', 'wine', 'spirits'].includes(p[0])) return p[0];
-  return 'beer';
+function sectionOf(rel, fm) {
+  if (fm.section && fm.section.includes('/')) return fm.section.split('/')[0];
+  const parts = rel.split('/');
+  return parts[0] || 'news';
 }
 
 function subtypeOf(rel, fm) {
   const parts = rel.split('/');
-  if (parts[0] === 'guest-content') return 'articles';
-  if (parts[0] === 'newsletter') return 'editions';
   if (parts.length >= 2) return parts[1];
   const sec = (fm.section || '').split('/');
-  return sec[1] || 'editorials';
+  return sec[1] || 'default';
 }
 
 function postUrl(fm, rel) {
   const slug = fm.slug || path.basename(rel, '.md');
-  let section = fm.section || '';
-  if (!section.includes('/')) {
-    const v = verticalOf(rel);
-    section = `${v}/${section || subtypeOf(rel, fm)}`;
-  }
+  const section = fm.section || rel.replace(/\.md$/, '').replace(/\\/g, '/');
   return `/${section}/${slug}`;
 }
 
@@ -177,35 +139,15 @@ function shortenTitle(title) {
   return t;
 }
 
-function pickHub(vert, subtype) {
-  const h = HUBS[vert] || HUBS.beer;
+function pickHub(section, subtype) {
+  const h = HUBS[section] || HUBS.news;
   return h[subtype] || h.default;
 }
 
-function buildSentence(sourceMeta, target) {
+function buildSentence(target) {
   const anchor = shortenTitle(target.shortTitle || target.title);
   const url = target.url;
-  const { subtype, vert } = sourceMeta;
-
-  if (subtype === 'brewery-deep-dive' && target.subtype === 'brewery-deep-dive') {
-    return `For another brewery profile in the same vein, see [${anchor}](${url}).`;
-  }
-  if (subtype === 'brewery-deep-dive') {
-    return `Single-brewery stories like this one sit inside a wider market shift—[${anchor}](${url}) picks up the national context.`;
-  }
-  if (subtype === 'lists' && target.subtype === 'lists') {
-    return `Shoppers comparing bottles often pair this guide with [${anchor}](${url}).`;
-  }
-  if (subtype === 'lists') {
-    return `For the market frame behind the bottle picks, see [${anchor}](${url}).`;
-  }
-  if (subtype === 'reports' || subtype === 'news') {
-    return `This report connects to ongoing BevWire coverage in [${anchor}](${url}).`;
-  }
-  if (vert === 'guest-content') {
-    return `Guest contributors on BevWire have explored adjacent ground in [${anchor}](${url}).`;
-  }
-  return `For related BevWire coverage, see [${anchor}](${url}).`;
+  return `For related coverage, see [${anchor}](${url}).`;
 }
 
 function findInsertIndex(body) {
@@ -215,7 +157,7 @@ function findInsertIndex(body) {
     /^## Sources$/mi,
     /^\*\*Sources consulted/mi,
     /^---\r?\n\r?\n\*\*Sources/m,
-    /^\d+\.\s+\*\*/,
+    /^\d+\.\s+\*\*/
   ];
   const lines = body.split('\n');
   for (let i = 0; i < lines.length; i++) {
@@ -229,7 +171,6 @@ function findInsertIndex(body) {
 }
 
 function insertLink(raw, sentence) {
-  const { body } = bodyParts(raw);
   const prefix = bodyParts(raw);
   const head = raw.slice(0, prefix.fmEnd);
   const b = prefix.body;
@@ -239,31 +180,27 @@ function insertLink(raw, sentence) {
   return head + newBody;
 }
 
-// Index pillar posts
 const all = walk(BLOG);
 const index = [];
 const toFix = [];
 
 for (const file of all) {
   const rel = path.relative(BLOG, file).replace(/\\/g, '/');
-  if (rel.includes(`/${PRESS_DIR}/`) || rel.startsWith(`${PRESS_DIR}/`)) continue;
-
   const raw = fs.readFileSync(file, 'utf8');
   const fm = parseFrontmatter(raw);
   const { body } = bodyParts(raw);
-  const url = postUrl(fm, rel);
-  const vert = verticalOf(rel);
+  const section = sectionOf(rel, fm);
   const subtype = subtypeOf(rel, fm);
   const meta = {
     file,
     rel,
-    url,
-    vert,
+    url: postUrl(fm, rel),
+    section,
     subtype,
     slug: fm.slug || path.basename(rel, '.md'),
     title: fm.title || fm.slug,
     tags: fm.tags || [],
-    hay: `${fm.title} ${fm.slug} ${(fm.tags || []).join(' ')} ${rel}`.toLowerCase(),
+    hay: `${fm.title} ${fm.slug} ${(fm.tags || []).join(' ')} ${rel}`.toLowerCase()
   };
   index.push(meta);
   if (!hasPillarLink(body)) toFix.push(meta);
@@ -279,19 +216,7 @@ for (const source of toFix) {
   for (const target of index) {
     if (target.file === source.file) continue;
     let score = scoreTags(source.tags, target.tags, target.hay);
-    if (target.vert === source.vert) score += 2;
-    if (target.subtype === 'lists' || target.subtype === 'editorials') score += 1;
-    if (target.subtype === 'reports' && source.subtype === 'reports') score += 1;
-    // Ohio brewery pairing
-    if (
-      source.subtype === 'brewery-deep-dive' &&
-      target.subtype === 'brewery-deep-dive' &&
-      /ohio/i.test(source.rel) &&
-      /ohio/i.test(target.rel) &&
-      target.slug !== source.slug
-    ) {
-      score += 4;
-    }
+    if (target.section === source.section) score += 2;
     if (score > bestScore) {
       bestScore = score;
       best = target;
@@ -299,16 +224,16 @@ for (const source of toFix) {
   }
 
   if (!best || bestScore < 3) {
-    const hub = pickHub(source.vert, source.subtype);
+    const hub = pickHub(source.section, source.subtype);
     best = { ...hub, shortTitle: hub.title, subtype: 'hub' };
   }
 
-  const sentence = buildSentence(source, best);
+  const sentence = buildSentence(best);
   const raw = fs.readFileSync(source.file, 'utf8');
   const next = insertLink(raw, sentence);
 
   if (next !== raw) {
-    log.push({ rel: source.rel, url: best.url || best.url, score: bestScore });
+    log.push({ rel: source.rel, url: best.url, score: bestScore });
     if (!DRY) fs.writeFileSync(source.file, next, 'utf8');
     updated++;
   }
@@ -316,7 +241,7 @@ for (const source of toFix) {
 
 console.log(
   JSON.stringify(
-    { dryRun: DRY, pillarTotal: index.length, fixed: updated, samples: log.slice(0, 15) },
+    { dryRun: DRY, total: index.length, fixed: updated, samples: log.slice(0, 15) },
     null,
     2
   )

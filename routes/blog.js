@@ -289,6 +289,11 @@ module.exports = function blogRoutes(config) {
     return { ...layoutOpts, ...extra };
   }
 
+  function denyUnlessDebugRoutes(req, res, next) {
+    if (config.debugRoutes) return next();
+    res.status(404).send('Not found');
+  }
+
   // GET /:key.txt - IndexNow key verification endpoint
   // Serves the API key for Bing/Webmaster Tools verification
   // Key must be 8-128 chars, alphanumeric + dashes per IndexNow spec
@@ -298,30 +303,27 @@ module.exports = function blogRoutes(config) {
     const userAgent = req.get('User-Agent') || 'no-agent';
     const ip = req.ip || req.connection.remoteAddress || 'unknown';
 
-    console.log(`[IndexNow Key] Request from ${ip} - UA: ${userAgent}`);
-    console.log(`[IndexNow Key] Requested key: ${requestedKey}`);
-
     // Validate key format (8-128 chars, alphanumeric + dashes only)
     const validKeyPattern = /^[a-zA-Z0-9-]{8,128}$/;
     if (!validKeyPattern.test(requestedKey)) {
-      console.log(`[IndexNow Key] Rejected: invalid key format`);
+      console.log(`[IndexNow Key] Rejected invalid format from ${ip}`);
       return res.status(404).send('Not found');
     }
 
     // Only serve the key if it matches the configured key
     if (configuredKey && requestedKey === configuredKey) {
-      console.log(`[IndexNow Key] Serving key file successfully to ${ip}`);
+      console.log(`[IndexNow Key] Served verification file to ${ip} (UA: ${userAgent})`);
       // UTF-8 text file as required by IndexNow spec, no trailing newline
       res.set('Content-Type', 'text/plain; charset=utf-8');
       res.send(Buffer.from(configuredKey, 'utf8'));
     } else {
-      console.log(`[IndexNow Key] Rejected: key mismatch (requested: ${requestedKey})`);
+      console.log(`[IndexNow Key] Rejected mismatch from ${ip}`);
       res.status(404).send('Not found');
     }
   });
 
   // GET /indexnow-debug - Debug endpoint to verify IndexNow configuration
-  router.get('/indexnow-debug', async (req, res) => {
+  router.get('/indexnow-debug', denyUnlessDebugRoutes, async (req, res) => {
     const configuredKey = config.indexNow?.apiKey;
     const keyLocation = config.indexNow?.keyLocation;
     const isEnabled = config.indexNow?.enabled;
@@ -559,7 +561,7 @@ ${urlEntries
   }
 
   // GET /indexnow - Submit changed URLs to Bing IndexNow API
-  router.get('/indexnow', async (req, res) => {
+  router.get('/indexnow', denyUnlessDebugRoutes, async (req, res) => {
     try {
       // Check for force parameter (?force=true to submit even if no changes)
       const forceSubmit = req.query.force === 'true';
@@ -582,7 +584,7 @@ ${urlEntries
   });
 
   // GET /indexnow-test - Test IndexNow with just one URL (homepage)
-  router.get('/indexnow-test', async (req, res) => {
+  router.get('/indexnow-test', denyUnlessDebugRoutes, async (req, res) => {
     try {
       if (!config.indexNow || !config.indexNow.enabled) {
         return res.status(503).json({ error: 'IndexNow not enabled' });
@@ -617,7 +619,7 @@ ${urlEntries
   });
 
   // GET /indexnow-test-bing - Test specifically with Bing's endpoint
-  router.get('/indexnow-test-bing', async (req, res) => {
+  router.get('/indexnow-test-bing', denyUnlessDebugRoutes, async (req, res) => {
     try {
       if (!config.indexNow || !config.indexNow.enabled) {
         return res.status(503).json({ error: 'IndexNow not enabled' });
@@ -688,7 +690,7 @@ ${urlEntries
   });
 
   // GET /indexnow-verify-key - Show exactly what the key file serves
-  router.get('/indexnow-verify-key', (req, res) => {
+  router.get('/indexnow-verify-key', denyUnlessDebugRoutes, (req, res) => {
     const configuredKey = config.indexNow?.apiKey;
     if (!configuredKey) {
       return res.status(503).json({ error: 'IndexNow not configured' });
@@ -709,7 +711,7 @@ ${urlEntries
   });
 
   // GET /indexnow-fetch-key - Fetch key file as Bing would see it
-  router.get('/indexnow-fetch-key', async (req, res) => {
+  router.get('/indexnow-fetch-key', denyUnlessDebugRoutes, async (req, res) => {
     try {
       const https = require('https');
       const keyUrl = config.indexNow?.keyLocation;
@@ -766,7 +768,7 @@ ${urlEntries
   });
 
   // GET /indexnow-test-get - Test IndexNow with GET method (single URL)
-  router.get('/indexnow-test-get', async (req, res) => {
+  router.get('/indexnow-test-get', denyUnlessDebugRoutes, async (req, res) => {
     try {
       const https = require('https');
       const host = config.indexNow?.host;
@@ -818,7 +820,7 @@ ${urlEntries
   });
 
   // GET /indexnow-diagnose - Comprehensive diagnostic
-  router.get('/indexnow-diagnose', async (req, res) => {
+  router.get('/indexnow-diagnose', denyUnlessDebugRoutes, async (req, res) => {
     try {
       const https = require('https');
       const host = config.indexNow?.host;

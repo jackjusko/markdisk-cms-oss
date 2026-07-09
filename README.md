@@ -89,6 +89,13 @@ node scripts/apply-pillar-internal-links.mjs
 
 Manifest: `data/internalLinks.json`
 
+## Security
+
+- **Never commit** `.env` files, SQLite signup databases (`*.sqlite`), or production PDFs. `.gitignore` blocks these by default.
+- **AWS credentials** are read from the standard SDK chain (env vars or `~/.aws/credentials`). Do not hardcode them in source.
+- **IndexNow keys** belong in environment variables only. When enabled, the key is served publicly at `/{key}.txt` for search-engine verification — that is expected, but the key must not appear in committed code.
+- **Debug routes** (`/indexnow`, `/indexnow-verify-key`, etc.) are disabled by default. Set `ENABLE_DEBUG_ROUTES=true` only for local troubleshooting.
+
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE).

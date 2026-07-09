@@ -55,35 +55,20 @@ for (const p of targets) {
   }
 }
 
-const pillarSections = new Set([
-  'beer/brewery-deep-dive',
-  'beer/editorials',
-  'beer/reports',
-  'wine/editorials',
-  'wine/reports',
-  'spirits/editorials',
-  'spirits/reports'
+const demoSections = new Set([
+  'news/announcements',
+  'news/updates',
+  'guides/tutorials',
+  'reports/analysis'
 ]);
-let pillarWith = 0;
-let pillarTotal = 0;
-let listsWith = 0;
-let listsTotal = 0;
-let pressWith = 0;
-let pressTotal = 0;
+let demoWith = 0;
+let demoTotal = 0;
 
 for (const p of posts) {
   const sec = p.section || '';
-  if (pillarSections.has(sec)) {
-    pillarTotal += 1;
-    if (cl.generateLinks(p, posts).length > 0) pillarWith += 1;
-  }
-  if (sec.endsWith('/lists')) {
-    listsTotal += 1;
-    if (cl.generateLinks(p, posts).length > 0) listsWith += 1;
-  }
-  if (sec.endsWith('/industry-press')) {
-    pressTotal += 1;
-    if (cl.generateLinks(p, posts).length > 0) pressWith += 1;
+  if (demoSections.has(sec)) {
+    demoTotal += 1;
+    if (cl.generateLinks(p, posts).length > 0) demoWith += 1;
   }
 }
 
@@ -93,9 +78,7 @@ console.log(
       total: targets.length,
       withLinks,
       zeroLinks,
-      pillarCoverage: pillarTotal ? `${pillarWith}/${pillarTotal} (${((pillarWith / pillarTotal) * 100).toFixed(1)}%)` : 'n/a',
-      listsCoverage: listsTotal ? `${listsWith}/${listsTotal} (${((listsWith / listsTotal) * 100).toFixed(1)}%)` : 'n/a',
-      pressCoverage: pressTotal ? `${pressWith}/${pressTotal} (${((pressWith / pressTotal) * 100).toFixed(1)}%)` : 'n/a',
+      demoCoverage: demoTotal ? `${demoWith}/${demoTotal} (${((demoWith / demoTotal) * 100).toFixed(1)}%)` : 'n/a',
       bySection,
       byReason,
       samples

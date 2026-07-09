@@ -1,5 +1,7 @@
 # Environment variables
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
 
@@ -11,7 +13,10 @@ dist/
 build/
 
 # Lead-magnet signups + optional PDFs
+*.sqlite
 data/lead-magnets/*.sqlite
+data/lead-magnets/pdfs/*
+!data/lead-magnets/pdfs/demo.pdf
 
 # Logs
 *.log

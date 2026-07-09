@@ -3,6 +3,8 @@
  * Override via environment variables or edit directly.
  */
 module.exports = {
+  /** When true, exposes IndexNow debug/submit HTTP routes (local dev only). */
+  debugRoutes: process.env.ENABLE_DEBUG_ROUTES === 'true',
   port: process.env.PORT || 3080,
   baseUrl: process.env.BASE_URL || 'http://localhost:3080',
   siteName: process.env.SITE_NAME || 'Markdisk',
